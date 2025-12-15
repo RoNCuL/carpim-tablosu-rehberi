@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Çarpım Tablosu ve İşlem Rehberi</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Patrick+Hand&display=swap');
+
+        :root {
+            --primary-bg: #fdfbf7;
+            --text-color: #2c3e50;
+            --cell-base: #ffffff;
+            --cell-hover: #fff3cd;
+            --header-bg: #4a90e2;
+            --header-text: #ffffff;
+            --diagonal-color: #ffeaa7;
+            --ones-color: #3498db;  /* Mavi - Birler */
+            --tens-color: #e74c3c;  /* Kırmızı - Onlar */
+            --hundreds-color: #27ae60; /* Yeşil - Yüzler */
+            --step-highlight: #f1f8ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4rem;
+        }
+
+        h1, h2 {
+            font-family: 'Patrick Hand', cursive;
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        h1 { font-size: 2.5rem; margin-bottom: 2rem; }
+        h2 { font-size: 2rem; margin-bottom: 1.5rem; color: #2980b9; }
+
+        /* --- Pythagorean Table --- */
+        .table-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 100%;
+            overflow-x: auto;
+        }
+
+        .pythagor-grid {
+            display: grid;
+            grid-template-columns: repeat(11, 1fr);
+            gap: 2px;
+            background-color: #ecf0f1;
+            border: 2px solid #bdc3c7;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .cell {
+            background-color: var(--cell-base);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .cell.header {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            font-weight: 800;
+            font-size: 1.3rem;
+        }
+
+        .cell.diagonal {
+            background-color: var(--diagonal-color);
+            border: 2px solid #f1c40f;
+            z-index: 1;
+        }
+
+        .cell:hover {
+            background-color: var(--cell-hover);
+            transform: scale(1.1);
+            z-index: 2;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            cursor: pointer;
+        }
+        
+        /* Satır ve Sütun vurgulama için basit scriptli çözüm yerine CSS ile komşuluk zor, o yüzden basit hover yeterli şimdilik */
+
+        /* --- Multiplication Steps Visualization --- */
+        .guide-container {
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .step-card {
+            background: white;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .explanation {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .explanation h3 {
+            color: #d35400;
+            font-size: 1.5rem;
+            margin-top: 0;
+        }
+
+        .explanation p {
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        .highlight-ones { color: var(--ones-color); font-weight: bold; }
+        .highlight-tens { color: var(--tens-color); font-weight: bold; }
+        .highlight-shift { background-color: #ffd700; padding: 0 4px; border-radius: 4px; }
+
+        .calculation-visual {
+            font-family: 'Courier New', monospace;
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: grid;
+            grid-template-columns: repeat(4, 1ch);
+            gap: 0.1ch;
+            text-align: center;
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px dashed #bdc3c7;
+        }
+
+        .row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: subgrid;
+        }
+
+        .line {
+            grid-column: 1 / -1;
+            height: 4px;
+            background: #2c3e50;
+            margin: 0.5rem 0;
+            border-radius: 2px;
+        }
+
+        .digit {
+            width: 1ch;
+        }
+
+        .ones { color: var(--ones-color); }
+        .tens { color: var(--tens-color); }
+        .result-row { color: #555; }
+        
+        .ghost-zero {
+            opacity: 0.5;
+            color: #bdc3c7;
+            position: relative;
+        }
+        .ghost-zero::after {
+            content: '(0)';
+            font-size: 1rem;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        .arrow-box {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 2rem;
+            color: #7f8c8d;
+        }
+
+        /* --- Print Styles --- */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                gap: 2rem;
+            }
+            .table-container, .step-card {
+                box-shadow: none;
+                border: 1px solid #ddd;
+                break-inside: avoid;
+            }
+            h1, h2 {
+                color: #000;
+            }
+            .cell.header {
+                -webkit-print-color-adjust: exact;
+                background-color: #4a90e2 !important;
+                color: white !important;
+            }
+            .cell.diagonal {
+                -webkit-print-color-adjust: exact;
+                background-color: #ffeaa7 !important;
+            }
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="no-print">
+        <h1>Çarpım Tablosu ve İşlem Rehberi</h1>
+        <p style="text-align: center; font-size: 1.1rem; color: #7f8c8d;">Yazdırmak için tarayıcınızın "Yazdır" (Ctrl+P / Cmd+P) özelliğini kullanabilirsiniz. Yatay (Landscape) mod tavsiye edilir.</p>
+    </header>
+
+    <!-- PİTAGOR TABLOSU -->
+    <section class="table-container">
+        <h2>Pitagor Çarpım Tablosu</h2>
+        <div class="pythagor-grid" id="grid">
+            <!-- JS ile doldurulacak -->
+        </div>
+    </section>
+
+    <!-- BASAMAKLI ÇARPMA REHBERİ -->
+    <section class="guide-container">
+        <h2>Adım Adım Çarpma: 24 x 13</h2>
+
+        <!-- ADIM 1 -->
+        <div class="step-card">
+            <div class="explanation">
+                <h3>Adım 1: Birler Basamağı ile Çarp</h3>
+                <p>Önce alttaki sayının <span class="highlight-ones">Birler Basamağını (3)</span>, üstteki sayının sırayla birler ve onlar basamağıyla çarp.</p>
+                <ul>
+                    <li><span class="highlight-ones">3</span> x 4 = 12 (2 yaz, 1 elde)</li>
+                    <li><span class="highlight-ones">3</span> x 2 = 6 (+1 elde) = 7</li>
+                </ul>
+            </div>
+            <div class="calculation-visual">
+                <div class="row">
+                    <span class="digit"></span><span class="digit">2</span><span class="digit">4</span>
+                </div>
+                <div class="row">
+                    <span class="digit">x</span><span class="digit tens">1</span><span class="digit ones">3</span>
+                </div>
+                <div class="line"></div>
+                <div class="row result-row">
+                    <span class="digit"></span><span class="digit">7</span><span class="digit ones">2</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADIM 2 -->
+        <div class="step-card">
+            <div class="explanation">
+                <h3>Adım 2: Onlar Basamağı ve Kaydırma</h3>
+                <p>Şimdi sıra <span class="highlight-tens">Onlar Basamağında (1)</span>.</p>
+                <div style="background: #fff3cd; padding: 10px; border-radius: 8px; border-left: 5px solid #f1c40f; margin: 10px 0;">
+                    <strong>DİKKAT!</strong> Onlar basamağı ile çarptığın için sonucu yazmaya <strong>Onlar Basamağının altından</strong> başla.<br>
+                    Birler basamağını boş bırak (veya 0 koy).
+                </div>
+                <ul>
+                    <li><span class="highlight-tens">1</span> x 4 = 4</li>
+                    <li><span class="highlight-tens">1</span> x 2 = 2</li>
+                </ul>
+            </div>
+            <div class="calculation-visual">
+                <div class="row">
+                    <span class="digit"></span><span class="digit">2</span><span class="digit">4</span>
+                </div>
+                <div class="row">
+                    <span class="digit">x</span><span class="digit tens">1</span><span class="digit ones">3</span>
+                </div>
+                <div class="line"></div>
+                <div class="row result-row" style="opacity: 0.5;">
+                    <span class="digit"></span><span class="digit">7</span><span class="digit">2</span>
+                </div>
+                <div class="row result-row">
+                    <span class="digit">2</span><span class="digit tens">4</span><span class="digit ghost-zero">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADIM 3 -->
+        <div class="step-card">
+            <div class="explanation">
+                <h3>Adım 3: Toplama</h3>
+                <p>İki çarpım sonucunu topla. Basamakların alt alta geldiğinden emin ol.</p>
+                <p style="font-size: 1.3rem; font-weight: bold; color: #27ae60;">Sonuç: 312</p>
+            </div>
+            <div class="calculation-visual">
+                <div class="row">
+                    <span class="digit"></span><span class="digit">2</span><span class="digit">4</span>
+                </div>
+                <div class="row">
+                    <span class="digit">x</span><span class="digit tens">1</span><span class="digit ones">3</span>
+                </div>
+                <div class="line"></div>
+                <div class="row result-row">
+                    <span class="digit"></span><span class="digit">7</span><span class="digit">2</span>
+                </div>
+                <div class="row result-row">
+                    <span class="digit">2</span><span class="digit">4</span><span class="digit" style="color:#bdc3c7; font-size: 0.8em;">0</span>
+                </div>
+                <div class="line"></div>
+                <div class="row" style="color: #27ae60;">
+                    <span class="digit">3</span><span class="digit">1</span><span class="digit">2</span>
+                </div>
+            </div>
+        </div>
+
+    </section>
+
+    <script>
+        // Tabloyu oluştur
+        const grid = document.getElementById('grid');
+        const size = 10;
+
+        // Header Row (X axis)
+        const corner = document.createElement('div');
+        corner.className = 'cell header';
+        corner.innerText = 'X';
+        grid.appendChild(corner);
+
+        for(let i=1; i<=size; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell header';
+            cell.innerText = i;
+            grid.appendChild(cell);
+        }
+
+        // Rows
+        for(let r=1; r<=size; r++) {
+            // Header Col (Y axis)
+            const rowHeader = document.createElement('div');
+            rowHeader.className = 'cell header';
+            rowHeader.innerText = r;
+            grid.appendChild(rowHeader);
+
+            for(let c=1; c<=size; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.innerText = r * c;
+                
+                // Highlight diagonal (square numbers)
+                if (r === c) {
+                    cell.classList.add('diagonal');
+                }
+                
+                grid.appendChild(cell);
+            }
+        }
+    </script>
+</body>
+</html>
